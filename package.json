@@ -1,0 +1,22 @@
+{
+  "name": "prooftrail",
+  "version": "1.0.0",
+  "description": "Verifiable memory and logging layer for AI agents, backed by Filecoin",
+  "type": "module",
+  "main": "client/prooftrail.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "keywords": ["filecoin", "ai", "agent", "memory", "prooftrail", "web3"],
+  "author": "Aaron | Crypto Made Easy",
+  "license": "MIT",
+  "dependencies": {
+    "@filoz/synapse-sdk": "^0.0.1",
+    "axios": "^1.9.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "uuid": "^11.1.0"
+  }
+}
