@@ -3,459 +3,530 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProofTrail — Demo Agent</title>
+  <title>ProofTrail — Verifiable Agent Memory</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080810;
+      --surface: #0f0f1a;
+      --surface2: #141420;
+      --border: rgba(255,255,255,0.06);
+      --border2: rgba(255,255,255,0.1);
+      --text: #f0f0f8;
+      --muted: #6b6b80;
+      --accent: #00e5b0;
+      --accent2: #4f6ef7;
+      --orange: #ff7a45;
+      --glow: rgba(0,229,176,0.15);
+    }
 
     body {
       font-family: 'Inter', system-ui, sans-serif;
-      background: #0a0a0f;
-      color: #e8e8f0;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      padding: 24px 16px;
     }
 
-    header {
-      width: 100%;
-      max-width: 860px;
+    /* NAV */
+    nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 28px;
+      padding: 18px 32px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8,8,16,0.8);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
 
-    .logo {
+    .nav-brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
-    .logo-icon {
-      width: 36px;
-      height: 36px;
-      background: linear-gradient(135deg, #00d4aa, #0066ff);
-      border-radius: 8px;
+    .nav-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 9px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
+      font-size: 16px;
+      box-shadow: 0 0 20px var(--glow);
     }
 
-    .logo h1 {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-    }
+    .nav-title { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+    .nav-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
 
-    .logo p {
-      font-size: 12px;
-      color: #888;
-      margin-top: 1px;
-    }
-
-    .badge {
-      background: rgba(0, 212, 170, 0.12);
-      border: 1px solid rgba(0, 212, 170, 0.3);
-      color: #00d4aa;
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0,229,176,0.08);
+      border: 1px solid rgba(0,229,176,0.2);
+      color: var(--accent);
       font-size: 11px;
       font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 20px;
-      letter-spacing: 0.5px;
+      padding: 5px 12px;
+      border-radius: 100px;
+      letter-spacing: 0.8px;
     }
 
-    .main {
-      width: 100%;
-      max-width: 860px;
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* LAYOUT */
+    .layout {
       display: grid;
-      grid-template-columns: 1fr 340px;
-      gap: 20px;
+      grid-template-columns: 1fr 320px;
+      gap: 0;
       flex: 1;
+      max-height: calc(100vh - 69px);
     }
 
-    .chat-panel {
-      background: #13131a;
-      border: 1px solid #1e1e2e;
-      border-radius: 16px;
+    /* CHAT */
+    .chat-side {
       display: flex;
       flex-direction: column;
-      min-height: 560px;
+      border-right: 1px solid var(--border);
     }
 
-    .chat-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid #1e1e2e;
+    .chat-topbar {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
-    .agent-dot {
+    .agent-status {
       width: 8px;
       height: 8px;
-      background: #00d4aa;
+      background: var(--accent);
       border-radius: 50%;
-      box-shadow: 0 0 8px #00d4aa;
+      box-shadow: 0 0 10px var(--accent);
     }
 
-    .chat-header span {
-      font-size: 14px;
-      font-weight: 600;
-    }
+    .agent-name { font-size: 14px; font-weight: 600; }
 
     .agent-id {
-      font-size: 11px;
-      color: #555;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
       margin-left: auto;
-      font-family: monospace;
+      background: var(--surface2);
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
     }
 
     .messages {
       flex: 1;
-      padding: 20px;
       overflow-y: auto;
+      padding: 24px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      max-height: 400px;
+      gap: 20px;
     }
 
-    .message {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
 
-    .message.user { align-items: flex-end; }
-    .message.agent { align-items: flex-start; }
+    .msg { display: flex; flex-direction: column; gap: 6px; }
+    .msg.user { align-items: flex-end; }
+    .msg.agent { align-items: flex-start; }
 
-    .bubble {
-      max-width: 80%;
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .message.user .bubble {
-      background: #0066ff;
-      color: #fff;
-      border-bottom-right-radius: 4px;
-    }
-
-    .message.agent .bubble {
-      background: #1e1e2e;
-      color: #e8e8f0;
-      border-bottom-left-radius: 4px;
-    }
-
-    .proof-tag {
+    .msg-label {
       font-size: 10px;
-      color: #00d4aa;
-      font-family: monospace;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      opacity: 0.8;
-    }
-
-    .proof-tag::before {
-      content: '⛓';
-      font-size: 10px;
-    }
-
-    .chat-input-area {
-      padding: 16px 20px;
-      border-top: 1px solid #1e1e2e;
-      display: flex;
-      gap: 10px;
-    }
-
-    .chat-input-area input {
-      flex: 1;
-      background: #0a0a0f;
-      border: 1px solid #2a2a3e;
-      border-radius: 10px;
-      padding: 10px 14px;
-      color: #e8e8f0;
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .chat-input-area input:focus {
-      border-color: #0066ff;
-    }
-
-    .chat-input-area input::placeholder { color: #444; }
-
-    .send-btn {
-      background: linear-gradient(135deg, #0066ff, #00d4aa);
-      border: none;
-      border-radius: 10px;
-      padding: 10px 18px;
-      color: #fff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.2s;
-    }
-
-    .send-btn:hover { opacity: 0.85; }
-    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    .proof-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .proof-card {
-      background: #13131a;
-      border: 1px solid #1e1e2e;
-      border-radius: 16px;
-      padding: 16px;
-    }
-
-    .proof-card h3 {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: #888;
-      margin-bottom: 14px;
-    }
-
-    .proof-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 260px;
-      overflow-y: auto;
-    }
-
-    .proof-item {
-      background: #0a0a0f;
-      border: 1px solid #1e1e2e;
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      animation: slideIn 0.3s ease;
-    }
-
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .proof-item .type {
-      font-size: 10px;
-      font-weight: 700;
+      color: var(--muted);
+      font-weight: 500;
       letter-spacing: 0.5px;
       text-transform: uppercase;
     }
 
-    .type-log { color: #0066ff; }
-    .type-memory { color: #ff6b35; }
-
-    .proof-item .cid {
-      font-family: monospace;
-      font-size: 10px;
-      color: #00d4aa;
-      word-break: break-all;
-    }
-
-    .proof-item .ts {
-      font-size: 10px;
-      color: #444;
-    }
-
-    .memory-card {
-      background: #13131a;
-      border: 1px solid #1e1e2e;
+    .bubble {
+      max-width: 75%;
+      padding: 13px 17px;
       border-radius: 16px;
-      padding: 16px;
+      font-size: 14px;
+      line-height: 1.6;
     }
 
-    .memory-card h3 {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: #888;
-      margin-bottom: 14px;
+    .msg.user .bubble {
+      background: linear-gradient(135deg, var(--accent2), #3d5ce0);
+      color: #fff;
+      border-bottom-right-radius: 4px;
     }
 
-    .memory-list {
+    .msg.agent .bubble {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .cid-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      color: var(--accent);
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      align-items: center;
+      gap: 5px;
+      opacity: 0.7;
     }
 
-    .memory-item {
-      background: #0a0a0f;
-      border-left: 2px solid #ff6b35;
-      border-radius: 0 8px 8px 0;
-      padding: 8px 12px;
-      font-size: 12px;
-    }
+    .cid-tag::before { content: '⛓'; }
 
-    .memory-item .key { color: #ff6b35; font-weight: 600; font-family: monospace; }
-    .memory-item .val { color: #ccc; margin-top: 2px; }
-
-    .empty-state {
-      font-size: 12px;
-      color: #333;
-      text-align: center;
-      padding: 20px 0;
-    }
-
-    .stats-row {
+    .input-bar {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
       display: flex;
       gap: 10px;
-      margin-bottom: 4px;
+      align-items: center;
     }
 
-    .stat-chip {
-      background: #0a0a0f;
-      border: 1px solid #1e1e2e;
-      border-radius: 8px;
-      padding: 8px 12px;
+    .input-bar input {
       flex: 1;
-      text-align: center;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    .stat-chip .num {
-      font-size: 20px;
-      font-weight: 700;
-      color: #00d4aa;
+    .input-bar input:focus {
+      border-color: rgba(79,110,247,0.5);
+      box-shadow: 0 0 0 3px rgba(79,110,247,0.1);
     }
 
-    .stat-chip .label {
-      font-size: 10px;
-      color: #555;
-      margin-top: 2px;
+    .input-bar input::placeholder { color: var(--muted); }
+
+    .send-btn {
+      background: linear-gradient(135deg, var(--accent2), #3d5ce0);
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+      white-space: nowrap;
     }
 
+    .send-btn:hover { transform: translateY(-1px); opacity: 0.9; }
+    .send-btn:active { transform: translateY(0); }
+    .send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    /* THINKING */
     .thinking {
       display: flex;
-      gap: 4px;
-      padding: 12px 16px;
-      background: #1e1e2e;
-      border-radius: 12px;
+      gap: 5px;
+      padding: 14px 18px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
       border-bottom-left-radius: 4px;
       width: fit-content;
     }
 
     .dot {
-      width: 6px;
-      height: 6px;
-      background: #555;
+      width: 5px;
+      height: 5px;
+      background: var(--muted);
       border-radius: 50%;
-      animation: bounce 1.2s infinite;
+      animation: think 1.4s infinite;
     }
 
     .dot:nth-child(2) { animation-delay: 0.2s; }
     .dot:nth-child(3) { animation-delay: 0.4s; }
 
-    @keyframes bounce {
-      0%, 60%, 100% { transform: translateY(0); }
-      30% { transform: translateY(-6px); background: #00d4aa; }
+    @keyframes think {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30% { transform: translateY(-5px); opacity: 1; background: var(--accent); }
     }
 
-    @media (max-width: 680px) {
-      .main { grid-template-columns: 1fr; }
+    /* RIGHT PANEL */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      background: var(--surface);
+    }
+
+    .right-panel::-webkit-scrollbar { width: 4px; }
+    .right-panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* STATS */
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stat {
+      padding: 20px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .stat:last-child { border-right: none; }
+
+    .stat-num {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-top: 4px;
+    }
+
+    /* SECTION */
+    .section {
+      border-bottom: 1px solid var(--border);
+      padding: 16px;
+    }
+
+    .section-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .proof-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      animation: fadeUp 0.3s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .proof-type {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .proof-type.log { color: var(--accent2); }
+    .proof-type.memory { color: var(--orange); }
+
+    .proof-cid {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      color: var(--accent);
+      word-break: break-all;
+      line-height: 1.4;
+      margin-bottom: 3px;
+    }
+
+    .proof-time { font-size: 9px; color: var(--muted); }
+
+    .mem-item {
+      background: var(--bg);
+      border-left: 2px solid var(--orange);
+      border-radius: 0 8px 8px 0;
+      padding: 8px 12px;
+      margin-bottom: 6px;
+    }
+
+    .mem-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--orange);
+      font-weight: 500;
+    }
+
+    .mem-val { font-size: 12px; color: var(--text); margin-top: 2px; }
+
+    .empty {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      padding: 16px 0;
+      font-style: italic;
+    }
+
+    /* FOOTER */
+    .panel-footer {
+      padding: 16px;
+      margin-top: auto;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .footer-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 11px;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .footer-link:hover { border-color: var(--border2); color: var(--text); }
+    .footer-link span { font-family: 'JetBrains Mono', monospace; font-size: 10px; }
+
+    @media (max-width: 700px) {
+      .layout { grid-template-columns: 1fr; }
+      .right-panel { border-top: 1px solid var(--border); max-height: 300px; }
     }
   </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">
-    <div class="logo-icon">🔗</div>
+<nav>
+  <div class="nav-brand">
+    <div class="nav-icon">🔗</div>
     <div>
-      <h1>ProofTrail</h1>
-      <p>Verifiable agent memory on Filecoin</p>
+      <div class="nav-title">ProofTrail</div>
+      <div class="nav-sub">Verifiable agent memory on Filecoin</div>
     </div>
   </div>
-  <span class="badge">LIVE DEMO</span>
-</header>
+  <div class="live-pill">
+    <div class="live-dot"></div>
+    LIVE DEMO
+  </div>
+</nav>
 
-<div class="main">
-  <div class="chat-panel">
-    <div class="chat-header">
-      <div class="agent-dot"></div>
-      <span>AI Agent</span>
-      <span class="agent-id" id="agentIdLabel">agent_...</span>
+<div class="layout">
+  <div class="chat-side">
+    <div class="chat-topbar">
+      <div class="agent-status"></div>
+      <span class="agent-name">AI Agent</span>
+      <div class="agent-id" id="agentIdLabel">agent_...</div>
     </div>
 
     <div class="messages" id="messages">
-      <div class="message agent">
-        <div class="bubble">Hey! I'm a demo agent powered by ProofTrail. Every message I send and every memory I store gets logged to Filecoin with a verifiable proof. Ask me anything — or tell me your name so I can remember it.</div>
+      <div class="msg agent">
+        <div class="msg-label">Agent</div>
+        <div class="bubble">Hey — I'm a demo agent running on ProofTrail. Every message I send and every memory I store gets logged to Filecoin with a verifiable proof. Try telling me your name.</div>
       </div>
     </div>
 
-    <div class="chat-input-area">
-      <input type="text" id="userInput" placeholder="Type a message..." />
-      <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+    <div class="input-bar">
+      <input type="text" id="userInput" placeholder="Send a message..." />
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send →</button>
     </div>
   </div>
 
-  <div class="proof-panel">
-    <div class="proof-card">
-      <div class="stats-row">
-        <div class="stat-chip">
-          <div class="num" id="logCount">0</div>
-          <div class="label">Logs</div>
-        </div>
-        <div class="stat-chip">
-          <div class="num" id="memCount">0</div>
-          <div class="label">Memories</div>
-        </div>
+  <div class="right-panel">
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-num" id="logCount">0</div>
+        <div class="stat-label">Logs</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="memCount">0</div>
+        <div class="stat-label">Memories</div>
       </div>
     </div>
 
-    <div class="proof-card">
-      <h3>Filecoin Proofs</h3>
-      <div class="proof-list" id="proofList">
-        <div class="empty-state">Proofs appear here as you chat</div>
+    <div class="section">
+      <div class="section-title">Filecoin Proofs</div>
+      <div id="proofList">
+        <div class="empty">Proofs appear as you chat</div>
       </div>
     </div>
 
-    <div class="memory-card">
-      <h3>Agent Memory</h3>
-      <div class="memory-list" id="memoryList">
-        <div class="empty-state">No memories stored yet</div>
+    <div class="section">
+      <div class="section-title">Agent Memory</div>
+      <div id="memoryList">
+        <div class="empty">No memories stored yet</div>
+      </div>
+    </div>
+
+    <div class="panel-footer">
+      <div class="footer-links">
+        <a class="footer-link" href="https://prooftrail-production-3ac7.up.railway.app" target="_blank">
+          API <span>railway.app →</span>
+        </a>
+        <a class="footer-link" href="https://github.com/Itzbenhur/prooftrail" target="_blank">
+          GitHub <span>Itzbenhur/prooftrail →</span>
+        </a>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-  // ─── Config ────────────────────────────────────────────────────────────────
-  const PROOFTRAIL_URL = window.PROOFTRAIL_URL || 'https://prooftrail-production-3ac7.up.railway.app';
+  const PROOFTRAIL_URL = 'https://prooftrail-production-3ac7.up.railway.app';
   const CLAUDE_API_URL = 'https://api.anthropic.com/v1/messages';
   const agentId = 'demo-agent-' + Math.random().toString(36).slice(2, 8);
   let CLAUDE_API_KEY = sessionStorage.getItem('claude_api_key') || '';
   if (!CLAUDE_API_KEY) {
-    CLAUDE_API_KEY = prompt('Enter your Anthropic API key to enable AI responses (get one at console.anthropic.com):') || '';
+    CLAUDE_API_KEY = prompt('Enter your Anthropic API key to enable AI responses:') || '';
     if (CLAUDE_API_KEY) sessionStorage.setItem('claude_api_key', CLAUDE_API_KEY);
   }
 
   document.getElementById('agentIdLabel').textContent = agentId;
 
-  // ─── State ─────────────────────────────────────────────────────────────────
-  let proofs = [];
   let memories = {};
   let logCount = 0;
   let conversationHistory = [];
 
-  // ─── ProofTrail client ─────────────────────────────────────────────────────
   const trail = {
     async log(event, metadata = {}) {
       const res = await fetch(`${PROOFTRAIL_URL}/log`, {
@@ -472,43 +543,30 @@
         body: JSON.stringify({ agentId, key, value }),
       });
       return res.json();
-    },
-    async recall(key) {
-      const res = await fetch(`${PROOFTRAIL_URL}/recall/${agentId}/${encodeURIComponent(key)}`);
-      const data = await res.json();
-      return data.found ? data.value : null;
     }
   };
 
-  // ─── UI helpers ────────────────────────────────────────────────────────────
   function addMessage(role, text, cid = null) {
     const msgs = document.getElementById('messages');
     const div = document.createElement('div');
-    div.className = `message ${role}`;
-
-    const bubble = document.createElement('div');
-    bubble.className = 'bubble';
-    bubble.textContent = text;
-    div.appendChild(bubble);
-
+    div.className = `msg ${role}`;
+    div.innerHTML = `<div class="msg-label">${role === 'user' ? 'You' : 'Agent'}</div><div class="bubble">${text}</div>`;
     if (cid) {
       const tag = document.createElement('div');
-      tag.className = 'proof-tag';
-      tag.textContent = cid.slice(0, 24) + '...';
+      tag.className = 'cid-tag';
+      tag.textContent = cid.slice(0, 28) + '...';
       div.appendChild(tag);
     }
-
     msgs.appendChild(div);
     msgs.scrollTop = msgs.scrollHeight;
-    return div;
   }
 
   function showThinking() {
     const msgs = document.getElementById('messages');
     const div = document.createElement('div');
-    div.className = 'message agent';
+    div.className = 'msg agent';
     div.id = 'thinking';
-    div.innerHTML = `<div class="thinking"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+    div.innerHTML = `<div class="msg-label">Agent</div><div class="thinking"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
     msgs.appendChild(div);
     msgs.scrollTop = msgs.scrollHeight;
   }
@@ -520,125 +578,88 @@
 
   function addProof(type, record) {
     const list = document.getElementById('proofList');
-    const empty = list.querySelector('.empty-state');
+    const empty = list.querySelector('.empty');
     if (empty) empty.remove();
-
+    const time = new Date(record.timestamp).toLocaleTimeString();
     const item = document.createElement('div');
     item.className = 'proof-item';
-    const time = new Date(record.timestamp).toLocaleTimeString();
-    item.innerHTML = `
-      <span class="type type-${type}">${type.toUpperCase()}</span>
-      <span class="cid">${record.cid || 'storing...'}</span>
-      <span class="ts">${time}</span>
-    `;
+    item.innerHTML = `<div class="proof-type ${type}">${type.toUpperCase()}</div><div class="proof-cid">${record.cid || 'storing...'}</div><div class="proof-time">${time}</div>`;
     list.prepend(item);
-
-    if (type === 'log') {
-      logCount++;
-      document.getElementById('logCount').textContent = logCount;
-    }
+    if (type === 'log') { logCount++; document.getElementById('logCount').textContent = logCount; }
   }
 
   function updateMemoryUI() {
     const list = document.getElementById('memoryList');
     list.innerHTML = '';
     const keys = Object.keys(memories);
-    if (keys.length === 0) {
-      list.innerHTML = '<div class="empty-state">No memories stored yet</div>';
-      return;
-    }
+    if (!keys.length) { list.innerHTML = '<div class="empty">No memories stored yet</div>'; return; }
     keys.forEach(k => {
       const item = document.createElement('div');
-      item.className = 'memory-item';
-      item.innerHTML = `<div class="key">${k}</div><div class="val">${memories[k]}</div>`;
+      item.className = 'mem-item';
+      item.innerHTML = `<div class="mem-key">${k}</div><div class="mem-val">${memories[k]}</div>`;
       list.appendChild(item);
     });
     document.getElementById('memCount').textContent = keys.length;
   }
 
-  // ─── AI agent via Claude API ────────────────────────────────────────────────
   async function askClaude(userMessage) {
     conversationHistory.push({ role: 'user', content: userMessage });
-
-    const memoryContext = Object.keys(memories).length > 0
-      ? `\n\nYour current memory (stored on Filecoin): ${JSON.stringify(memories)}`
-      : '';
-
+    const memCtx = Object.keys(memories).length ? `\n\nMemory: ${JSON.stringify(memories)}` : '';
     const response = await fetch(CLAUDE_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': CLAUDE_API_KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
         max_tokens: 1000,
-        system: `You are a helpful AI agent demo for ProofTrail — a tool that stores agent memory and logs on the Filecoin blockchain. Keep responses concise (2-3 sentences max). If the user tells you their name, mention you will remember it. If they ask about ProofTrail, explain it briefly. Be friendly and natural.${memoryContext}`,
+        system: `You are a demo AI agent for ProofTrail — every message you send gets logged to Filecoin. Keep responses to 2-3 sentences. If told a name, say you'll remember it. Be natural and helpful.${memCtx}`,
         messages: conversationHistory,
       }),
     });
-
     const data = await response.json();
     const reply = data.content?.[0]?.text || 'Sorry, I had trouble responding.';
     conversationHistory.push({ role: 'assistant', content: reply });
     return reply;
   }
 
-  // ─── Extract memories from conversation ────────────────────────────────────
-  function extractMemoryFromMessage(userMsg, agentReply) {
-    const nameMatch = userMsg.match(/(?:my name is|i'm|i am|call me)\s+([A-Za-z]+)/i);
-    if (nameMatch) return { key: 'user_name', value: nameMatch[1] };
-
-    const topicMatch = userMsg.match(/(?:i (?:like|love|enjoy|prefer))\s+(.+?)(?:\.|$)/i);
-    if (topicMatch) return { key: 'user_interest', value: topicMatch[1].trim() };
-
+  function extractMemory(msg) {
+    const name = msg.match(/(?:my name is|i'm|i am|call me)\s+([A-Za-z]+)/i);
+    if (name) return { key: 'user_name', value: name[1] };
+    const interest = msg.match(/(?:i (?:like|love|enjoy|prefer))\s+(.+?)(?:\.|$)/i);
+    if (interest) return { key: 'user_interest', value: interest[1].trim() };
     return null;
   }
 
-  // ─── Main send handler ─────────────────────────────────────────────────────
   async function sendMessage() {
     const input = document.getElementById('userInput');
     const btn = document.getElementById('sendBtn');
     const text = input.value.trim();
     if (!text) return;
-
     input.value = '';
     btn.disabled = true;
-
     addMessage('user', text);
     showThinking();
-
     try {
-      // 1. Log user message to Filecoin
-      const logResult = await trail.log(`User said: ${text}`, { role: 'user' });
+      const logResult = await trail.log(`User: ${text}`, { role: 'user' });
       if (logResult?.record) addProof('log', logResult.record);
-
-      // 2. Get AI response
       const reply = await askClaude(text);
       hideThinking();
-
-      // 3. Log agent response to Filecoin
-      const replyLog = await trail.log(`Agent replied: ${reply}`, { role: 'agent' });
-
-      // 4. Extract and store any memory
-      const mem = extractMemoryFromMessage(text, reply);
+      const replyLog = await trail.log(`Agent: ${reply}`, { role: 'agent' });
+      const mem = extractMemory(text);
       if (mem) {
         const memResult = await trail.remember(mem.key, mem.value);
         memories[mem.key] = mem.value;
         updateMemoryUI();
         if (memResult?.record) addProof('memory', memResult.record);
       }
-
-      // 5. Show reply with proof CID
       addMessage('agent', reply, replyLog?.record?.cid);
-
     } catch (err) {
       hideThinking();
-      addMessage('agent', `Error: ${err.message}. Make sure the ProofTrail server is running.`);
+      addMessage('agent', `Error: ${err.message}`);
     }
-
     btn.disabled = false;
     input.focus();
   }
 
-  // Enter key to send
   document.getElementById('userInput').addEventListener('keydown', e => {
     if (e.key === 'Enter') sendMessage();
   });
